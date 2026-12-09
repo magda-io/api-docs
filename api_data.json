@@ -2,6 +2,87 @@
   {
     "group": "Auth",
     "type": "post",
+    "url": "/v0/auth/opa/batchDecision",
+    "title": "Get Auth Decisions For A List Of Objects",
+    "description": "<p>Ask OPA to make one auth decision per supplied object (e.g. record) in a single request. Unlike the <code>decision</code> endpoint, every decision is a full evaluation: no <code>unknowns</code> are involved. It's for making decisions on a known list of objects whose context data is available (e.g. bulk record updates), without the cost of one decision request per object.</p> <p>For each item, the OPA <code>input</code> is made up of:</p> <ul> <li>the item (e.g. <code>{&quot;object&quot;: {&quot;record&quot;: {...}}}</code>)</li> <li>the shared <code>input</code> supplied via request body (optional)</li> <li><code>operationUri</code>, <code>resourceUri</code>, current user profile &amp; <code>timestamp</code> (set by this endpoint)</li> </ul> <p>When the same top-level field is supplied by both the item and the shared data, the item's field is ignored and the shared data (incl. the fields set by this endpoint) is used.</p>",
+    "parameter": {
+      "fields": {
+        "Request Body JSON": [
+          {
+            "group": "Request Body JSON",
+            "type": "String",
+            "optional": false,
+            "field": "operationUri",
+            "description": "<p>The URI of the resource operation that you propose to perform. e.g. <code>object/record/update</code></p>"
+          },
+          {
+            "group": "Request Body JSON",
+            "type": "String",
+            "optional": true,
+            "field": "resourceUri",
+            "description": "<p>Use to supply / overwrite the resource uri.</p>"
+          },
+          {
+            "group": "Request Body JSON",
+            "type": "Object",
+            "optional": true,
+            "field": "input",
+            "description": "<p>Shared context data for all items.</p>"
+          },
+          {
+            "group": "Request Body JSON",
+            "type": "Object[]",
+            "optional": false,
+            "field": "items",
+            "description": "<p>A list of context data objects. One decision will be made for each item.</p>"
+          }
+        ]
+      },
+      "examples": [
+        {
+          "title": "Request Body Example",
+          "content": "{\n  \"operationUri\": \"object/record/update\",\n  \"items\": [\n    {\"object\": {\"record\": {\"id\": \"record-1\", \"publishing\": {\"state\": \"draft\"}, \"access-control\": {\"ownerId\": \"xxx\"}}}},\n    {\"object\": {\"record\": {\"id\": \"record-2\", \"publishing\": {\"state\": \"draft\"}, \"access-control\": {\"ownerId\": \"yyy\"}}}}\n  ]\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "success": {
+      "fields": {
+        "Success JSON Response Body": [
+          {
+            "group": "Success JSON Response Body",
+            "type": "any[]",
+            "optional": false,
+            "field": "results",
+            "description": "<p>The decision for each item, in the same order as <code>items</code>. When no rule matched (i.e. the policy evaluated to <code>undefined</code>), the decision will be <code>false</code>.</p>"
+          }
+        ]
+      },
+      "examples": [
+        {
+          "title": "Success Response Example",
+          "content": "{\n  \"results\": [true, false]\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "error": {
+      "examples": [
+        {
+          "title": "Error Response Example / Status Code: 500/400",
+          "content": "Failed to get auth decisions: xxxxxxxxx",
+          "type": "string"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "/home/runner/work/magda/magda/magda-authorization-api/src/createOpaRouter.ts",
+    "groupTitle": "Authorization API",
+    "name": "PostV0AuthOpaBatchdecision"
+  },
+  {
+    "group": "Auth",
+    "type": "post",
     "url": "/v0/auth/opa/decision[/path...]",
     "title": "Get Auth Decision From OPA",
     "description": "<p>Ask OPA (<a href=\"https://www.openpolicyagent.org/\">Open Policy Agent</a>) make authorisation decision on proposed resource operation URI. The resource operation URI is supplied as part of request URL path. e.g. a request sent to URL <code>https://&lt;host&gt;/api/v0/auth/opa/decision/object/dataset/draft/read</code> indicates an authorisation decision for is sought:</p> <ul> <li>operation uri: <code>object/dataset/draft/read</code></li> <li>resource uri: <code>object/dataset/draft</code></li> </ul> <p>The <code>resource uri</code> &amp; <code>operation uri</code> info together with:</p> <ul> <li>other optional extra context data supplied</li> <li>current user profile. e.g. roles &amp; permissions</li> </ul> <p>will be used to construct the context data object <code>input</code> that will be used to assist OPA's auth decision making.</p> <p>Regardless the <code>operation uri</code> supplied, this endpoint will always ask OPA to make decision using entrypoint policy <code>entrypoint/allow.rego</code>. The <code>entrypoint/allow.rego</code> should be responsible for delegating the designated policy to make the actual auth decision for a particular type of resource.</p> <p>e.g. The default policy <code>entrypoint/allow.rego</code> will delegate policy <code>object/dataset/allow.rego</code> to make decision for operation uri: <code>object/dataset/draft/read</code>.</p> <p>Please note: you can <a href=\"https://github.com/magda-io/magda/blob/master/docs/docs/how-to-add-custom-opa-policies.md\">replace built-in policy files</a> (including <code>entrypoint/allow.rego</code>) when deploy Magda with helm config.</p> <blockquote> <p>This API endpoint is also available as a HTTP GET endpoint. You can access the same functionality via the GET endpoint except not being able to supply parameters via HTTP request body.</p> </blockquote>",
@@ -504,7 +585,7 @@
     "type": "delete",
     "url": "/v0/auth/accessGroups/:groupId",
     "title": "Delete an access group",
-    "description": "<p>Delete an access group You can only delete an access group when all resources (e.g. datasets) that are associated with the access group are removed from the access group. Once an access group is deleted, the role &amp; permission that are associated with the access group will be also deleted.</p> <p>You need <code>object/record/delete</code> permission to the access group record in order to access this API.</p>",
+    "description": "<p>Delete an access group You can only delete an access group when all resources (e.g. datasets) that are associated with the access group are removed from the access group. Once an access group is deleted, the role &amp; permission that are associated with the access group will be also deleted.</p> <p>You need <code>object/accessGroup/delete</code> permission to the access group record in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -556,7 +637,7 @@
     "type": "delete",
     "url": "/v0/auth/accessGroups/:groupId/datasets/:datasetId",
     "title": "Remove an Dataset from an Access Group",
-    "description": "<p>Remove an Dataset from an Access Group</p> <p>Access group users will lost the access (granted by the access group) to the removed dataset.</p> <p>You need <code>object/record/update</code> permission to the access group.</p>",
+    "description": "<p>Remove an Dataset from an Access Group</p> <p>Access group users will lost the access (granted by the access group) to the removed dataset.</p> <p>You need <code>object/accessGroup/update</code> permission to the access group.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -615,7 +696,7 @@
     "type": "delete",
     "url": "/v0/auth/accessGroups/:groupId/users/:userId",
     "title": "Remove an User from an Access Group",
-    "description": "<p>Remove an User from an Access Group</p> <p>You need <code>object/record/update</code> permission to the access group record in order to access this API.</p>",
+    "description": "<p>Remove an User from an Access Group</p> <p>You need <code>object/accessGroup/update</code> permission to the access group record in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -674,7 +755,7 @@
     "type": "get",
     "url": "/v0/auth/accessGroups/:groupId/users",
     "title": "Get all matched users in an access group",
-    "description": "<p>return a list matched users of an access group. Required <code>object/record/read</code> permission to the access group in order to access this API.</p>",
+    "description": "<p>return a list matched users of an access group. Required <code>object/accessGroup/update</code> permission to the access group in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -767,7 +848,7 @@
     "type": "get",
     "url": "/v0/auth/accessGroups/:groupId/users/count",
     "title": "Get the count of all matched users in an access group",
-    "description": "<p>return the count number of all matched users of an access group. Required <code>object/record/read</code> permission to the access group in order to access this API.</p>",
+    "description": "<p>return the count number of all matched users of an access group. Required <code>object/accessGroup/update</code> permission to the access group in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -937,7 +1018,7 @@
     "type": "post",
     "url": "/v0/auth/accessGroups/:groupId/datasets/:datasetId",
     "title": "Add an Dataset to an Access Group",
-    "description": "<p>Add an Dataset to an Access Group</p> <p>Access group users will all granted access (specified by the access group permission) to all added datasets.</p> <p>You need <code>object/record/update</code> permission to both access group and dataset record in order to access this API.</p>",
+    "description": "<p>Add an Dataset to an Access Group</p> <p>Access group users will all granted access (specified by the access group permission) to all added datasets.</p> <p>You need <code>object/accessGroup/update</code> permission to the access group, and <code>object/record/update</code> permission to the dataset record, in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -996,7 +1077,7 @@
     "type": "post",
     "url": "/v0/auth/accessGroups/:groupId/users/:userId",
     "title": "Add an User to an Access Group",
-    "description": "<p>Add an User to an Access Group</p> <p>Access group users have access (specified by the access group permission) to all datasets in the access group.</p> <p>You need <code>object/record/update</code> permission to the access group record in order to access this API.</p>",
+    "description": "<p>Add an User to an Access Group</p> <p>Access group users have access (specified by the access group permission) to all datasets in the access group.</p> <p>You need <code>object/accessGroup/update</code> permission to the access group record in order to access this API.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -1508,7 +1589,7 @@
     "type": "delete",
     "url": "/v0/auth/orgunits/:nodeId",
     "title": "Delete an org unit node",
-    "description": "<p>Delete an org unit node. You can't delete a root node with this API.</p>",
+    "description": "<p>Delete an org unit node. You can't delete a root node with this API. Requires an <code>authObject/orgUnit/delete</code> permission with no constraint: users and records that belong to the deleted node aren't reassigned.</p>",
     "parameter": {
       "fields": {
         "Path": [
@@ -1550,7 +1631,7 @@
     "type": "delete",
     "url": "/v0/auth/orgunits/:nodeId/subtree",
     "title": "Delete subtree",
-    "description": "<p>Deletes a node and all its children. Will delete the root node if that is the one specified in nodeId.</p>",
+    "description": "<p>Deletes a node and all its children. Will delete the root node if that is the one specified in nodeId. Requires an <code>authObject/orgUnit/delete</code> permission with no constraint: users and records that belong to deleted nodes aren't reassigned.</p>",
     "parameter": {
       "fields": {
         "Parameter": [
@@ -1701,16 +1782,23 @@
     "type": "get",
     "url": "/v0/auth/orgunits/:higherNodeId/topDownPathTo/:lowerNodeId",
     "title": "Get get top down path between 2 nodes",
-    "description": "<p>Get all nodes on the top to down path between the <code>higherNode</code> to the <code>lowerNode</code>. Sort from higher level nodes to lower level node. Result will include <code>higherNode</code> and the <code>lowerNode</code>. If <code>higherNode</code> and the <code>lowerNode</code> is the same node, an array contains the single node will be responded. If a path doesn't exist, <code>[]</code> (empty array) will be responded. If you pass a lower node to the <code>higherNodeId</code> and a higher node to <code>lowerNodeId</code>, <code>[]</code> (empty array) will be responded. If you don't have access to the higherNode, <code>[]</code> (empty array) will be responded.</p>",
+    "description": "<p>Get all nodes on the top to down path between the <code>higherNode</code> to the <code>lowerNode</code>. Sort from higher level nodes to lower level node. Result will include <code>higherNode</code> and the <code>lowerNode</code>. If <code>higherNode</code> and the <code>lowerNode</code> is the same node, an array contains the single node will be responded. If a path doesn't exist, <code>[]</code> (empty array) will be responded. If you pass a lower node to the <code>higherNodeId</code> and a higher node to <code>lowerNodeId</code>, <code>[]</code> (empty array) will be responded. Nodes on the path that you can't read (<code>authObject/orgUnit/read</code>) are left out. e.g. with an org unit ownership constraint, a path from the root includes only your org unit and the nodes below it.</p>",
     "parameter": {
       "fields": {
-        "Parameter": [
+        "Path": [
           {
-            "group": "Parameter",
+            "group": "Path",
             "type": "string",
             "optional": false,
-            "field": "nodeId",
-            "description": "<p>id of the node to query</p>"
+            "field": "higherNodeId",
+            "description": "<p>id of the higher node: the start of the path</p>"
+          },
+          {
+            "group": "Path",
+            "type": "string",
+            "optional": false,
+            "field": "lowerNodeId",
+            "description": "<p>id of the lower node: the end of the path</p>"
           }
         ]
       }
@@ -1985,7 +2073,7 @@
     "type": "put",
     "url": "/v0/auth/orgunits/:nodeId",
     "title": "Update details for a node",
-    "description": "<p>Update the node with the specified id with supplied node data.</p>",
+    "description": "<p>Update the node with the specified id with supplied node data. Requires <code>authObject/orgUnit/update</code> on the node. With an org unit ownership constraint, the node must be the user's org unit or below it.</p>",
     "parameter": {
       "fields": {
         "Path": [
@@ -2034,7 +2122,7 @@
     "type": "put",
     "url": "/v0/auth/orgunits/:nodeId/move/:newParentId",
     "title": "Move a sub tree to a new parennt",
-    "description": "<p>Move a sub tree to a new parennt.</p>",
+    "description": "<p>Move a sub tree to a new parennt. Requires <code>authObject/orgUnit/update</code> on the sub tree's root node and <code>authObject/orgUnit/create</code> on the new parent. With an org unit ownership constraint, both must be the user's org unit or below it, so the user's own org unit can't be moved. Moving a node under itself or one of its descendants is refused with 400.</p>",
     "parameter": {
       "fields": {
         "Path": [
@@ -2083,7 +2171,7 @@
     "type": "delete",
     "url": "/v0/auth/permissions/:permissionId",
     "title": "Delete a permission record",
-    "description": "<p>Delete a permission record. If this permission has been assigned to any roles, an error will be thrown. You need <code>authObject/permission/delete</code> permission in order to access this API.</p>",
+    "description": "<p>Delete a permission record. If this permission has been assigned to any roles, an error will be thrown, unless <code>removeFromRoles=true</code> is supplied. You need <code>authObject/permission/delete</code> permission in order to access this API. With <code>removeFromRoles=true</code>, you also need <code>authObject/role/update</code> permission.</p>",
     "parameter": {
       "fields": {
         "URL Path": [
@@ -2093,6 +2181,15 @@
             "optional": false,
             "field": "permissionId",
             "description": "<p>id of the permission record</p>"
+          }
+        ],
+        "Query String": [
+          {
+            "group": "Query String",
+            "type": "string",
+            "optional": true,
+            "field": "removeFromRoles",
+            "description": "<p>When <code>true</code>, remove the permission from every role holding it and delete it, in one transaction. Roles and users are not deleted.</p>"
           }
         ]
       }
@@ -2227,6 +2324,64 @@
     "filename": "/home/runner/work/magda/magda/magda-authorization-api/src/apiRouters/createPermissionApiRouter.ts",
     "groupTitle": "Auth_Permissions",
     "name": "GetV0AuthPermissionsId"
+  },
+  {
+    "group": "Auth_Permissions",
+    "type": "get",
+    "url": "/v0/auth/permissions/:permissionId/roles",
+    "title": "Get the roles holding a permission",
+    "description": "<p>Returns the roles that the permission is assigned to, ordered by name. You need <code>authObject/permission/read</code> permission in order to access this API.</p>",
+    "parameter": {
+      "fields": {
+        "URL Path": [
+          {
+            "group": "URL Path",
+            "type": "string",
+            "optional": false,
+            "field": "permissionId",
+            "description": "<p>id of the permission record</p>"
+          }
+        ],
+        "Query String": [
+          {
+            "group": "Query String",
+            "type": "number",
+            "optional": true,
+            "field": "offset",
+            "description": "<p>The index of the first record in the result.</p>"
+          },
+          {
+            "group": "Query String",
+            "type": "number",
+            "optional": true,
+            "field": "limit",
+            "description": "<p>The maximum number of records of the result (default 100, at most 500).</p>"
+          }
+        ]
+      }
+    },
+    "success": {
+      "examples": [
+        {
+          "title": "200",
+          "content": "[{\n    \"id\": \"xxx-xxx-xxxx-xxxx-xx\",\n    \"name\": \"Data Custodians\",\n    \"description\": \"xxxxxx\"\n}]",
+          "type": "json"
+        }
+      ]
+    },
+    "error": {
+      "examples": [
+        {
+          "title": "401/500",
+          "content": "{\n  \"isError\": true,\n  \"errorCode\": 401, //--- or 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "/home/runner/work/magda/magda/magda-authorization-api/src/apiRouters/createPermissionApiRouter.ts",
+    "groupTitle": "Auth_Permissions",
+    "name": "GetV0AuthPermissionsPermissionidRoles"
   },
   {
     "group": "Auth_Permissions",
@@ -2434,12 +2589,12 @@
     "type": "post",
     "url": "/v0/auth/permissions",
     "title": "Create a new permission record",
-    "description": "<p>Create a new permission Returns the newly created permission record. Required <code>authObject/permission/create</code> permission to access this API.</p>",
+    "description": "<p>Create a new permission Returns the newly created permission record. Required <code>authObject/permission/create</code> permission to access this API.</p> <p>The optional <code>id</code> lets the caller choose the new permission's ID (a UUID), so it can record the ID before creating the permission and safely retry the creation. If a permission with that ID already exists, the API answers 409 and creates nothing.</p>",
     "parameter": {
       "examples": [
         {
           "title": "(Body) {json}:",
-          "content": "{\n  \"name\": \"a test permission\",\n  \"user_ownership_constraint\": false,\n  \"org_unit_ownership_constraint\": true,\n  \"pre_authorised_constraint\" : false,\n  \"allow_exemption\": false,\n  \"description\": \"a test permission\",\n  \"resource_id\": \"477d0720-aeda-47bd-8fc9-65badb851f46\",\n  // alternatively, you can supply resourceUri instead of resourceId\n  // \"resourceUri\": \"object/dataset/draft\",\n  \"operationIds\": [\"739b5a83-291d-4420-a0eb-8fbeb2b5c186\", \"e64241f7-1660-4a6c-9bd9-07f716cf9156\"]\n  // alternatively, you can supply operationUris instead of operationIds\n  // \"operationUris\": [\"object/dataset/draft/read\", \"object/dataset/draft/write\"]\n}",
+          "content": "{\n  \"id\": \"4c6a5d0e-8f3b-4a59-9d2e-3a1f0b6c7d8e\",\n  \"name\": \"a test permission\",\n  \"user_ownership_constraint\": false,\n  \"org_unit_ownership_constraint\": true,\n  \"pre_authorised_constraint\" : false,\n  \"allow_exemption\": false,\n  \"description\": \"a test permission\",\n  \"resource_id\": \"477d0720-aeda-47bd-8fc9-65badb851f46\",\n  // alternatively, you can supply resourceUri instead of resourceId\n  // \"resourceUri\": \"object/dataset/draft\",\n  \"operationIds\": [\"739b5a83-291d-4420-a0eb-8fbeb2b5c186\", \"e64241f7-1660-4a6c-9bd9-07f716cf9156\"]\n  // alternatively, you can supply operationUris instead of operationIds\n  // \"operationUris\": [\"object/dataset/draft/read\", \"object/dataset/draft/write\"]\n}",
           "type": "json"
         }
       ]
@@ -7346,7 +7501,7 @@
     "type": "delete",
     "url": "/v0/registry/records/aspectArrayItems/:aspectId",
     "title": "Remove items from records' aspect data",
-    "description": "<p>this API goes through the aspect data that is specified by aspectId of a list of registry records and delete items from the array that is located by the jsonPath. If the aspect doesn't exist for a record or the array can't be located with the jsonPath string or the value located with the jsonPath string is <code>null</code>, the operation will be skipped without throwing error. <code>0</code> will returned as eventId for this case. If the json data that is located by the jsonPath string exists and is not an Array or null, an error will be thrown and 400 code will be responded.</p>",
+    "description": "<p>this API goes through the aspect data that is specified by aspectId of a list of registry records and delete items from the array that is located by the jsonPath. If the aspect doesn't exist for a record or the array can't be located with the jsonPath string or the value located with the jsonPath string is <code>null</code>, the operation will be skipped without throwing error. <code>0</code> will returned as eventId for this case. If the json data that is located by the jsonPath string exists and is not an Array or null, an error will be thrown and 400 code will be responded.</p> <p>The user must have <code>object/record/update</code> permission on every record, both before and after the change. Otherwise, a 403 error will be responded. Either all records are changed or none. A request can change at most 1000 records (configurable via <code>bulkMutationMaxRecords</code>). Otherwise, a 400 error will be responded.</p>",
     "parameter": {
       "fields": {
         "path": [
@@ -8239,7 +8394,7 @@
     "type": "patch",
     "url": "/v0/registry/records",
     "title": "Modify a list of records by applying the same JSON Patch",
-    "description": "<p>The patch should follow IETF RFC 6902 (https://tools.ietf.org/html/rfc6902).</p>",
+    "description": "<p>The patch should follow IETF RFC 6902 (https://tools.ietf.org/html/rfc6902).</p> <p>The user must have <code>object/record/update</code> permission on every record, both before and after the change. Otherwise, a 403 error will be responded. Either all records are changed or none. A request can change at most 1000 records (configurable via <code>bulkMutationMaxRecords</code>). Otherwise, a 400 error will be responded.</p>",
     "parameter": {
       "fields": {
         "body": [
@@ -8600,7 +8755,7 @@
     "type": "put",
     "url": "/v0/registry/records/aspects/:aspectId",
     "title": "Modify a list of records's aspect with same new data",
-    "description": "<p>Modify a list of records's aspect with same new data</p>",
+    "description": "<p>Modify a list of records's aspect with same new data</p> <p>The user must have <code>object/record/update</code> permission on every record, both before and after the change. Otherwise, a 403 error will be responded. Either all records are changed or none. A request can change at most 1000 records (configurable via <code>bulkMutationMaxRecords</code>). Otherwise, a 400 error will be responded.</p>",
     "parameter": {
       "fields": {
         "path": [

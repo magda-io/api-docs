@@ -13,7 +13,7 @@ define({
   "apidoc": "0.3.0",
   "generator": {
     "name": "apidoc",
-    "time": "2026-11-23T13:29:10.683Z",
+    "time": "2026-12-09T00:25:51.866Z",
     "url": "https://apidocjs.com",
     "version": "0.17.6"
   }
