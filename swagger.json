@@ -1012,7 +1012,7 @@
           "Auth_OrgUnits"
         ],
         "summary": "Delete an org unit node",
-        "description": "<p>Delete an org unit node. You can't delete a root node with this API. Requires an <code>authObject/orgUnit/delete</code> permission with no constraint: users and records that belong to the deleted node aren't reassigned.</p>",
+        "description": "<p>Delete an org unit node. You can't delete a root node with this API (400). Only an org unit with no org units below it and no users assigned to it can be deleted: otherwise the request is refused with 409. Move or delete the org units below it, and assign its users to other org units, first. Requires an <code>authObject/orgUnit/delete</code> permission:</p> <ul> <li>With no constraint: any such org unit.</li> <li>With an org unit ownership constraint: only one strictly below your own org unit (not your own org unit); otherwise the request is refused with 403. When another change to the org unit tree holds it for too long, the request fails with 503.</li> </ul> <p>Records and other resources that belong to the deleted org unit aren't changed or deleted: they keep its id. A permission with an org unit ownership constraint no longer reaches them (no one's org unit is the deleted one or above it), and they aren't treated as having no org unit. Users with other permissions (e.g. no constraint, or as their owner) can still reach them and assign them to another org unit. Deleted org unit ids aren't reused.</p>",
         "parameters": [
           {
             "in": "query",
@@ -1026,8 +1026,8 @@
           "200": {
             "description": "<pre>true<pre>"
           },
-          "401/404/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 404, 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/404/409/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 409, //--- or 400, 403, 404, 500, 503 depends on error type\n  \"errorMessage\": \"Cannot delete org unit ...: users are assigned to it. ...\"\n}<pre>"
           }
         }
       },
@@ -1060,7 +1060,7 @@
           "Auth_OrgUnits"
         ],
         "summary": "Update details for a node",
-        "description": "<p>Update the node with the specified id with supplied node data. Requires <code>authObject/orgUnit/update</code> on the node. With an org unit ownership constraint, the node must be the user's org unit or below it.</p>",
+        "description": "<p>Update the node with the specified id with supplied node data. Requires <code>authObject/orgUnit/update</code> on the node. With an org unit ownership constraint, the node must be the user's org unit or below it. Only <code>name</code> and <code>description</code> are taken from the body (400 when neither is supplied). When another change to the org unit tree holds it for too long, the request fails with 503.</p>",
         "parameters": [
           {
             "in": "query",
@@ -1074,8 +1074,8 @@
           "200": {
             "description": "<pre>{\n  \"id\": \"e5f0ed5f-aa97-4e49-89a6-3f044aecc3f7\",\n  \"name\": \"other-team\",\n  description: \"The other teams\"\n}<pre>"
           },
-          "401/404/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 401, //--- or 404, 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/404/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 400, 404, 500, 503 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
           }
         }
       }
@@ -1086,7 +1086,7 @@
           "Auth_OrgUnits"
         ],
         "summary": "Delete subtree",
-        "description": "<p>Deletes a node and all its children. Will delete the root node if that is the one specified in nodeId. Requires an <code>authObject/orgUnit/delete</code> permission with no constraint: users and records that belong to deleted nodes aren't reassigned.</p>",
+        "description": "<p>Deletes a node and all its children. Requires an <code>authObject/orgUnit/delete</code> permission:</p> <ul> <li>With no constraint: any sub tree. Will delete the whole tree if nodeId is the root node.</li> <li>With an org unit ownership constraint: only a sub tree whose top org unit is strictly below your own org unit (not your own org unit); otherwise the request is refused with 403. Refused with 409 when users are assigned to any org unit in the sub tree: assign them to other org units first. When another change to the org unit tree holds it for too long, the request fails with 503. Records and other resources of the deleted org units keep their ids; see <code>DELETE /v0/auth/orgunits/:nodeId</code>.</li> </ul>",
         "parameters": [
           {
             "in": "query",
@@ -1100,8 +1100,8 @@
           "200": {
             "description": "<pre>{\n  \"result\": \"SUCCESS\"\n}<pre>"
           },
-          "401/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 401, //--- or 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/404/409/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 409, //--- or 400, 403, 404, 500, 503 depends on error type\n  \"errorMessage\": \"Cannot delete the sub tree of org unit ...: 2 user(s) are assigned to it. ...\"\n}<pre>"
           }
         }
       }
@@ -1286,14 +1286,14 @@
           "Auth_OrgUnits"
         ],
         "summary": "Create root organisation",
-        "description": "<p>Creates the root organisation unit (top of the tree).</p>",
+        "description": "<p>Creates the root organisation unit (top of the tree), when the tree is empty. Only <code>name</code> (required) and <code>description</code> are taken from the body: the id is always generated, so the id of a deleted org unit is never reused. When another change to the org unit tree holds it for too long, the request fails with 503.</p>",
         "parameters": [],
         "responses": {
           "200": {
             "description": "<pre>{\n  \"nodeId\": \"e5f0ed5f-aa97-4e49-89a6-3f044aecc3f7\"\n}<pre>"
           },
-          "401/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 401, //--- or 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 400, 500, 503 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
           }
         }
       }
@@ -1304,7 +1304,7 @@
           "Auth_OrgUnits"
         ],
         "summary": "Create a new node under the parent node",
-        "description": "<p>Create a new node under the specified parent node</p>",
+        "description": "<p>Create a new node under the specified parent node. Requires <code>authObject/orgUnit/create</code> on the parent node. With an org unit ownership constraint, the parent must be the user's org unit or below it. When another change to the org unit tree holds it for too long, the request fails with 503.</p>",
         "parameters": [
           {
             "in": "query",
@@ -1318,8 +1318,8 @@
           "200": {
             "description": "<pre>{\n  \"id\": \"e5f0ed5f-aa97-4e49-89a6-3f044aecc3f7\",\n  \"name\": \"other-team\",\n  description: \"The other teams\"\n}<pre>"
           },
-          "401/404/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 401, //--- or 404, 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/404/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 400, 404, 500, 503 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
           }
         }
       }
@@ -1330,7 +1330,7 @@
           "Auth_OrgUnits"
         ],
         "summary": "Move a sub tree to a new parennt",
-        "description": "<p>Move a sub tree to a new parennt. Requires <code>authObject/orgUnit/update</code> on the sub tree's root node and <code>authObject/orgUnit/create</code> on the new parent. With an org unit ownership constraint, both must be the user's org unit or below it, so the user's own org unit can't be moved. Moving a node under itself or one of its descendants is refused with 400.</p>",
+        "description": "<p>Move a sub tree to a new parennt. Requires <code>authObject/orgUnit/update</code> on the sub tree's root node and <code>authObject/orgUnit/create</code> on the new parent. With an org unit ownership constraint, both must be the user's org unit or below it, so the user's own org unit can't be moved. Each of the two is decided on its own: with several grants, any grant can allow each one. Moving a node under itself or one of its descendants is refused with 400. When another change to the org unit tree holds it for too long, the request fails with 503.</p>",
         "parameters": [
           {
             "in": "query",
@@ -1351,8 +1351,8 @@
           "200": {
             "description": "<pre>true<pre>"
           },
-          "401/404/500": {
-            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 404, 500 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
+          "400/403/404/500/503": {
+            "description": "<pre>{\n  \"isError\": true,\n  \"errorCode\": 403, //--- or 400, 404, 500, 503 depends on error type\n  \"errorMessage\": \"Not authorized\"\n}<pre>"
           }
         }
       }
