@@ -10321,7 +10321,7 @@
     "type": "get",
     "url": "/v0/search/region-types",
     "title": "Get Region Types",
-    "description": "<p>Returns a list of region types</p>",
+    "description": "<p>Returns a list of region types. A <code>server</code> URL template that starts with <code>/</code> is a path on the origin of this API. <code>attribution</code> is the HTML credit the region map shows for the boundaries.</p>",
     "success": {
       "fields": {
         "Success 200": [
@@ -10344,7 +10344,7 @@
       "examples": [
         {
           "title": "200",
-          "content": "{\n    \"comments\": \"...\",\n    \"regionWmsMap\": {\n        \"STE\": {\n            \"layerName\": \"FID_STE_2011_AUST\",\n            \"server\": \"https://vector-tiles.terria.io/FID_STE_2011_AUST/{z}/{x}/{y}.pbf\",\n            \"regionProp\": \"STE_CODE11\",\n            ...\n        },\n        ...\n    }\n}",
+          "content": "{\n    \"comments\": \"...\",\n    \"regionWmsMap\": {\n        \"STE\": {\n            \"layerName\": \"STE_2021\",\n            \"server\": \"/api/v0/region-tiles/STE_2021/{z}/{x}/{y}\",\n            \"regionProp\": \"STATE_CODE_2021\",\n            \"attribution\": \"Boundaries &copy; ...\",\n            ...\n        },\n        ...\n    }\n}",
           "type": "any"
         }
       ]
@@ -11270,6 +11270,26 @@
   {
     "group": "Storage",
     "type": "get",
+    "url": "/v0/storage/config",
+    "title": "Get the storage configuration",
+    "description": "<p>Returns this storage API's version, the bucket that dataset files are stored in, the upload size limits and how long uploads may take. Records refer to dataset files as <code>magda://storage-api/{datasetId}/{distributionId}/{fileName}</code>, which doesn't name the bucket: clients such as <code>mgd</code> use <code>defaultDatasetBucket</code> to resolve it. <code>version</code> is the storage API's package version. Needs no authentication.</p> <p><code>defaultBuckets</code> lists the buckets this API creates on startup when <code>autoCreateBuckets</code> is on. It isn't a list of every bucket: buckets can be created in other ways, and none is created when <code>autoCreateBuckets</code> is off.</p> <p>Sizes are given as configured and in bytes. A multipart upload has at most <code>maxParts</code> parts, each at most <code>maxPartSizeBytes</code> and, except the last, at least <code>minPartSizeBytes</code>. <code>multipartUploadExpiry</code> is how long a multipart upload session (its <code>uploadId</code>) stays valid, as configured and in seconds (null if it isn't a valid expiry). <code>incompleteUploadExpiryDays</code> is when the bucket lifecycle rule removes an unfinished multipart upload. <code>autoCreateBuckets</code> says whether this API creates <code>defaultBuckets</code> on startup.</p>",
+    "success": {
+      "examples": [
+        {
+          "title": "200",
+          "content": "{\n    \"version\": \"8.0.0\",\n    \"defaultDatasetBucket\": \"magda-datasets\",\n    \"defaultBuckets\": [\"magda-datasets\"],\n    \"uploadLimit\": \"100mb\",\n    \"uploadLimitBytes\": 104857600,\n    \"recommendedPartSize\": \"16mb\",\n    \"recommendedPartSizeBytes\": 16777216,\n    \"maxPartSize\": \"64mb\",\n    \"maxPartSizeBytes\": 67108864,\n    \"minPartSizeBytes\": 5242880,\n    \"maxParts\": 10000,\n    \"multipartUploadExpiry\": \"24h\",\n    \"multipartUploadExpirySeconds\": 86400,\n    \"incompleteUploadExpiryDays\": 7,\n    \"autoCreateBuckets\": true\n}",
+          "type": "json"
+        }
+      ]
+    },
+    "version": "0.0.0",
+    "filename": "/home/runner/work/magda/magda/magda-storage-api/src/createApiRouter.ts",
+    "groupTitle": "Storage API",
+    "name": "GetV0StorageConfig"
+  },
+  {
+    "group": "Storage",
+    "type": "get",
     "url": "/v0/storage/multipart/parts/{bucket}/{path}",
     "title": "List uploaded multipart parts",
     "description": "<p>Lists the parts that have already been uploaded for an in-progress multipart upload. Useful for resuming an interrupted upload: the client can skip parts already present and re-upload only the missing ones.</p> <p>Authorized solely by the signed <code>uploadId</code> token.</p>",
@@ -11369,21 +11389,21 @@
             "type": "Object[]",
             "optional": false,
             "field": "parts",
-            "description": "<p>The uploaded parts.</p>"
+            "description": "<p>The uploaded parts: at most 10000 (<code>maxParts</code>), each listed once. The body may be up to 2 MB.</p>"
           },
           {
             "group": "Request body",
             "type": "number",
             "optional": false,
             "field": "parts.partNumber",
-            "description": "<p>The part number (1-10000).</p>"
+            "description": "<p>The part number, a whole number from 1 to 10000.</p>"
           },
           {
             "group": "Request body",
             "type": "string",
             "optional": false,
             "field": "parts.etag",
-            "description": "<p>The etag returned when the part was uploaded.</p>"
+            "description": "<p>The etag returned when the part was uploaded (at most 128 characters).</p>"
           }
         ]
       },
@@ -11483,7 +11503,7 @@
       "examples": [
         {
           "title": "200",
-          "content": "{\n    \"uploadId\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6Ik...(signed token)\",\n    \"recommendedPartSize\": \"16mb\",\n    \"recommendedPartSizeBytes\": 16777216,\n    \"maxPartSize\": \"64mb\",\n    \"maxPartSizeBytes\": 67108864,\n    \"minPartSize\": 5242880\n}",
+          "content": "{\n    \"uploadId\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6Ik...(signed token)\",\n    \"recommendedPartSize\": \"16mb\",\n    \"recommendedPartSizeBytes\": 16777216,\n    \"maxPartSize\": \"64mb\",\n    \"maxPartSizeBytes\": 67108864,\n    \"minPartSize\": 5242880,\n    \"maxParts\": 10000\n}",
           "type": "json"
         }
       ]
